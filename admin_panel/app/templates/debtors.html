@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Qarzdorlar{% endblock %}
+{% block page_title %}Qarzdor mijozlar{% endblock %}
+{% block content %}
+<div class="kpi-row">
+  <div class="kpi-box"><div class="k-label">Qarzdor mijozlar</div><div class="k-value" id="k-count">—</div></div>
+  <div class="kpi-box"><div class="k-label">Jami qarz</div><div class="k-value money" id="k-total">—</div></div>
+</div>
+
+<div class="card card-pad">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Mijoz</th><th>Telefon</th><th>Abonement</th><th>Muddat</th><th>Umumiy narx</th><th>To‘langan</th><th>Qarz</th><th>Qolgan kun</th>
+        </tr>
+      </thead>
+      <tbody id="debtors-tbody"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadDebtors() {
+  try {
+    const data = await api("/api/debtors");
+    document.getElementById("k-count").textContent = data.count;
+    document.getElementById("k-total").textContent = fmtMoney(data.total_debt);
+    const tbody = document.getElementById("debtors-tbody");
+    tbody.innerHTML = "";
+    if (!data.items.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="no-data">Qarzdor mijozlar yo‘q 🎉</td></tr>';
+    }
+    data.items.forEach((d) => {
+      const tr = document.createElement("tr");
+      const daysCls = d.days_left >= 0 ? "" : "b-red";
+      tr.innerHTML = `
+        <td><a href="/clients/${d.client_id}" class="bold">${escapeHtml(d.client_name)}</a></td>
+        <td class="nowrap">${escapeHtml(d.client_phone || "—")}</td>
+        <td>${escapeHtml(d.type_name)}</td>
+        <td class="nowrap">${fmtDate(d.start_date)} → ${fmtDate(d.end_date)}</td>
+        <td class="money">${fmtMoney(d.price)}</td>
+        <td class="money" style="color:var(--green);">${fmtMoney(d.paid)}</td>
+        <td class="money bold" style="color:var(--red);">${fmtMoney(d.debt)}</td>
+        <td>${d.days_left >= 0 ? `${d.days_left} kun` : '<span class="badge b-red"><span class="badge-dot"></span>Tugagan'}</td>`;
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    toast(err.message, "error");
+  }
+}
+
+loadDebtors();
+</script>
+{% endblock %}

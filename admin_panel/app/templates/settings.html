@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Sozlamalar{% endblock %}
+{% block page_title %}Sozlamalar{% endblock %}
+{% block content %}
+<div class="grid-2" style="display:grid;">
+  <div class="card card-pad">
+    <div class="card-title">🏢 Zal sozlamalari</div>
+    <form id="gym-form">
+      <div class="form-group mb-16">
+        <label for="gym-name">Zal nomi</label>
+        <input class="form-control" id="gym-name" required maxlength="150">
+        <div class="hint">Panel sarlavhasi va login sahifasida ko‘rinadi.</div>
+      </div>
+      <button class="btn btn-primary" type="submit">Saqlash</button>
+    </form>
+  </div>
+
+  <div class="card card-pad">
+    <div class="card-title">🔑 Parolni o‘zgartirish</div>
+    <form id="password-form">
+      <div class="form-group mb-16">
+        <label for="cur-password">Joriy parol</label>
+        <input class="form-control" type="password" id="cur-password" required autocomplete="current-password">
+      </div>
+      <div class="form-group mb-16">
+        <label for="new-password">Yangi parol (kamida 6 ta belgi)</label>
+        <input class="form-control" type="password" id="new-password" required minlength="6" autocomplete="new-password">
+      </div>
+      <div class="form-group mb-16">
+        <label for="confirm-password">Yangi parolni takrorlang</label>
+        <input class="form-control" type="password" id="confirm-password" required autocomplete="new-password">
+      </div>
+      <button class="btn btn-primary" type="submit">Parolni yangilash</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadSettings() {
+  try {
+    const data = await api("/api/settings");
+    document.getElementById("gym-name").value = data.gym_name;
+  } catch (err) {
+    toast(err.message, "error");
+  }
+}
+
+document.getElementById("gym-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await api("/api/settings", { method: "PUT", body: { gym_name: document.getElementById("gym-name").value.trim() } });
+    toast("Sozlamalar saqlandi. Sahifa yangilanadi...", "success");
+    setTimeout(() => window.location.reload(), 1200);
+  } catch (err) {
+    toast(err.message, "error");
+  }
+});
+
+document.getElementById("password-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const current = document.getElementById("cur-password").value;
+  const newPass = document.getElementById("new-password").value;
+  const confirm = document.getElementById("confirm-password").value;
+  if (newPass !== confirm) {
+    toast("Yangi parollar mos kelmadi", "error");
+    return;
+  }
+  try {
+    await api("/api/settings/change-password", { method: "POST", body: { current_password: current, new_password: newPass } });
+    toast("Parol yangilandi", "success");
+    e.target.reset();
+  } catch (err) {
+    toast(err.message, "error");
+  }
+});
+
+loadSettings();
+</script>
+{% endblock %}

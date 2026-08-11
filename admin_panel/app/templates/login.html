@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kirish — {{ gym_name }}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💪</text></svg>">
+  <script src="/static/js/login.js" defer></script>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="logo">
+      <div class="logo-icon">💪</div>
+      <div>
+        <h1>{{ gym_name }}</h1>
+        <p class="subtitle" style="margin-bottom:0;">Boshqaruv paneliga kirish</p>
+      </div>
+    </div>
+    <div class="auth-err" id="login-error"></div>
+    <form id="login-form" style="margin-top:20px;">
+      <div class="form-group" style="margin-bottom:14px;">
+        <label for="username">Login</label>
+        <input class="form-control" id="username" name="username" autocomplete="username" required autofocus>
+      </div>
+      <div class="form-group" style="margin-bottom:20px;">
+        <label for="password">Parol</label>
+        <input class="form-control" type="password" id="password" name="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" id="login-btn">Kirish</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

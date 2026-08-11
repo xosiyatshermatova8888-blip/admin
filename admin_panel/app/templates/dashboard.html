@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="grid grid-4 mb-16" id="stat-cards"></div>
+
+<div class="grid-charts">
+  <div class="card card-pad">
+    <div class="card-title">📈 So‘nggi 14 kun tushumi</div>
+    <div class="chart-box-sm"><canvas id="chart-revenue"></canvas></div>
+  </div>
+  <div class="card card-pad">
+    <div class="card-title">🚪 Kundalik tashriflar (14 kun)</div>
+    <div class="chart-box-sm"><canvas id="chart-visits"></canvas></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const STATS = [
+  { key: "total_clients", label: "Jami mijozlar", icon: "👥", cls: "i-primary", fmt: "num" },
+  { key: "active_memberships", label: "Aktiv abonementlar", icon: "✅", cls: "i-green", fmt: "num" },
+  { key: "expired_memberships", label: "Tugagan abonementlar", icon: "⛔", cls: "i-red", fmt: "num" },
+  { key: "expiring_7", label: "7 kun ichida tugayotgan", icon: "⏳", cls: "i-amber", fmt: "num" },
+  { key: "visits_today", label: "Bugungi tashriflar", icon: "🚪", cls: "i-blue", fmt: "num" },
+  { key: "revenue_today", label: "Bugungi tushum", icon: "💰", cls: "i-violet", fmt: "money" },
+  { key: "revenue_month", label: "Oylik tushum", icon: "📊", cls: "i-primary", fmt: "money" },
+  { key: "debtor_count", label: "Qarzdor mijozlar", icon: "⚠️", cls: "i-red", fmt: "num" },
+];
+
+async function loadDashboard() {
+  try {
+    const data = await api("/api/dashboard");
+    const grid = document.getElementById("stat-cards");
+    grid.innerHTML = "";
+    STATS.forEach((s) => {
+      const value = data[s.key];
+      const formatted = s.fmt === "money" ? fmtMoney(value) : value;
+      const card = document.createElement("div");
+      card.className = "card stat-card";
+      let hint = "";
+      if (s.key === "expiring_7") hint = `· bugun: ${data.expiring_3}`;
+      if (s.key === "debtor_count") hint = `· qarz: ${fmtMoney(data.debtor_total)}`;
+      card.innerHTML = `
+        <div class="stat-icon ${s.cls}">${s.icon}</div>
+        <div>
+          <div class="stat-value">${formatted}</div>
+          <div class="stat-label">${s.label}</div>
+          ${hint ? `<div class="stat-hint">${hint}</div>` : ""}
+        </div>`;
+      grid.appendChild(card);
+    });
+    drawCharts(data.charts);
+  } catch (err) {
+    toast(err.message, "error");
+  }
+}
+
+function drawCharts(charts) {
+  const revenueCtx = document.getElementById("chart-revenue");
+  new Chart(revenueCtx, {
+    type: "bar",
+    data: {
+      labels: charts.labels_14d,
+      datasets: [{
+        label: "Tushum (so'm)",
+        data: charts.revenue_14d,
+        backgroundColor: "#4f46e5cc",
+        borderRadius: 6,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { callback: (v) => v >= 1e6 ? (v / 1e6) + "M" : v } } },
+    },
+  });
+
+  const visitsCtx = document.getElementById("chart-visits");
+  new Chart(visitsCtx, {
+    type: "line",
+    data: {
+      labels: charts.labels_14d,
+      datasets: [{
+        label: "Tashriflar",
+        data: charts.visits_14d,
+        borderColor: "#2563eb",
+        backgroundColor: "#2563eb22",
+        fill: true,
+        tension: 0.35,
+        pointRadius: 3,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } }, x: { ticks: { maxTicksLimit: 10 } } },
+    },
+  });
+}
+
+loadDashboard();
+</script>
+{% endblock %}

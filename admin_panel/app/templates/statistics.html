@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Statistika{% endblock %}
+{% block page_title %}Statistika{% endblock %}
+{% block content %}
+<div class="kpi-row">
+  <div class="kpi-box"><div class="k-label">Bugungi tushum</div><div class="k-value money sm" id="k-today">—</div></div>
+  <div class="kpi-box"><div class="k-label">Haftalik tushum</div><div class="k-value money sm" id="k-week">—</div></div>
+  <div class="kpi-box"><div class="k-label">Oylik tushum</div><div class="k-value money sm" id="k-month">—</div></div>
+  <div class="kpi-box"><div class="k-label">Yillik tushum</div><div class="k-value money sm" id="k-year">—</div></div>
+  <div class="kpi-box"><div class="k-label">Yangi mijozlar (oy)</div><div class="k-value sm" id="k-new-month">—</div></div>
+  <div class="kpi-box"><div class="k-label">Yangi mijozlar (yil)</div><div class="k-value sm" id="k-new-year">—</div></div>
+  <div class="kpi-box"><div class="k-label">Aktiv abonementlar</div><div class="k-value sm" id="k-active">—</div></div>
+  <div class="kpi-box"><div class="k-label">Bugungi tashriflar</div><div class="k-value sm" id="k-visits">—</div></div>
+</div>
+
+<div class="grid-charts mb-16">
+  <div class="card card-pad">
+    <div class="card-title">💰 Oylik tushum (12 oy)</div>
+    <div class="chart-box"><canvas id="chart-monthly"></canvas></div>
+  </div>
+  <div class="card card-pad">
+    <div class="card-title">📈 Kundalik tushum (30 kun)</div>
+    <div class="chart-box"><canvas id="chart-daily"></canvas></div>
+  </div>
+</div>
+
+<div class="grid-charts mb-16">
+  <div class="card card-pad">
+    <div class="card-title">🏋️ Yangi mijozlar (12 oy)</div>
+    <div class="chart-box"><canvas id="chart-newclients"></canvas></div>
+  </div>
+  <div class="card card-pad">
+    <div class="card-title">🚪 Tashriflar (30 kun)</div>
+    <div class="chart-box"><canvas id="chart-visits"></canvas></div>
+  </div>
+</div>
+
+<div class="grid-charts">
+  <div class="card card-pad">
+    <div class="card-title">📊 Haftalik tushum (8 hafta)</div>
+    <div class="chart-box"><canvas id="chart-weekly"></canvas></div>
+  </div>
+  <div class="card card-pad">
+    <div class="card-title">🔄 Abonement holati</div>
+    <div class="chart-box"><canvas id="chart-status"></canvas></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadStatistics() {
+  try {
+    const data = await api("/api/statistics/summary");
+    document.getElementById("k-today").textContent = fmtMoney(data.revenue.today);
+    document.getElementById("k-week").textContent = fmtMoney(data.revenue.week);
+    document.getElementById("k-month").textContent = fmtMoney(data.revenue.month);
+    document.getElementById("k-year").textContent = fmtMoney(data.revenue.year);
+    document.getElementById("k-new-month").textContent = data.clients.new_this_month;
+    document.getElementById("k-new-year").textContent = data.clients.new_this_year;
+    document.getElementById("k-active").textContent = data.memberships.active;
+    document.getElementById("k-visits").textContent = data.visits.today;
+
+    const c = data.charts;
+    const moneyFmt = (v) => (v) => v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? (v / 1e3) + "K" : v;
+
+    new Chart(document.getElementById("chart-monthly"), {
+      type: "bar",
+      data: {
+        labels: c.revenue_monthly_labels,
+        datasets: [{ label: "Tushum", data: c.revenue_monthly, backgroundColor: "#4f46e5aa", borderRadius: 6 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: moneyFmt() } } } },
+    });
+
+    new Chart(document.getElementById("chart-daily"), {
+      type: "line",
+      data: {
+        labels: c.day_labels,
+        datasets: [{ label: "Tushum", data: c.revenue_daily, borderColor: "#7c3aed", backgroundColor: "#7c3aed22", fill: true, tension: 0.35, pointRadius: 2 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: moneyFmt() } }, x: { ticks: { maxTicksLimit: 10 } } } },
+    });
+
+    new Chart(document.getElementById("chart-newclients"), {
+      type: "bar",
+      data: {
+        labels: c.revenue_monthly_labels,
+        datasets: [{ label: "Yangi mijozlar", data: c.clients.monthly, backgroundColor: "#16a34a88", borderRadius: 6 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } },
+    });
+
+    new Chart(document.getElementById("chart-visits"), {
+      type: "line",
+      data: {
+        labels: c.day_labels,
+        datasets: [{ label: "Tashriflar", data: c.visits_daily, borderColor: "#2563eb", backgroundColor: "#2563eb22", fill: true, tension: 0.35, pointRadius: 2 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } }, x: { ticks: { maxTicksLimit: 10 } } } },
+    });
+
+    new Chart(document.getElementById("chart-weekly"), {
+      type: "bar",
+      data: {
+        labels: c.revenue_weekly_labels,
+        datasets: [{ label: "Tushum", data: c.revenue_weekly, backgroundColor: "#d9770688", borderRadius: 6 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: moneyFmt() } } } },
+    });
+
+    new Chart(document.getElementById("chart-status"), {
+      type: "doughnut",
+      data: {
+        labels: ["Aktiv", "Tugash arafasida", "Tugagan", "Qarzdor"],
+        datasets: [{
+          data: [data.memberships.active, data.memberships.expiring_now, data.memberships.expired, data.memberships.debtor_now],
+          backgroundColor: ["#16a34a", "#d97706", "#dc2626", "#7c3aed"],
+          borderWidth: 3,
+        }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+    });
+  } catch (err) {
+    toast(err.message, "error");
+  }
+}
+
+loadStatistics();
+</script>
+{% endblock %}

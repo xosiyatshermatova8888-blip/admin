@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}To‘lovlar{% endblock %}
+{% block page_title %}To‘lovlar{% endblock %}
+{% block content %}
+<div class="card card-pad">
+  <div class="toolbar">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input class="form-control" id="search-input" placeholder="Mijoz yoki telefon bo‘yicha...">
+    </div>
+    <select class="form-control" id="type-filter" style="max-width:170px;">
+      <option value="">Barcha to‘lov turlari</option>
+      <option value="cash">Naqd</option>
+      <option value="card">Karta</option>
+      <option value="transfer">Pul o‘tkazma</option>
+    </select>
+    <div class="spacer"></div>
+    <span class="muted small" id="sum-info"></span>
+    <a href="/clients" class="btn btn-outline">Mijoz orqali</a>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Sana</th><th>Mijoz</th><th>Summa</th><th>To‘lov turi</th><th>Abonement</th><th>Izoh</th><th></th></tr>
+      </thead>
+      <tbody id="payments-tbody"></tbody>
+    </table>
+  </div>
+  <div id="pagination"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let state = { page: 1, q: "", payment_type: "" };
+
+const TYPE_NAMES = { cash: "Naqd", card: "Karta", transfer: "O‘tkazma" };
+
+async function loadPayments() {
+  const params = new URLSearchParams({ q: state.q, payment_type: state.payment_type, page: state.page, size: 25 });
+  try {
+    const data = await api(`/api/payments?${params}`);
+    const tbody = document.getElementById("payments-tbody");
+    tbody.innerHTML = "";
+    if (!data.items.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="no-data">To‘lovlar topilmadi</td></tr>';
+    }
+    data.items.forEach((p) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="nowrap">${fmtDate(p.paid_date)}</td>
+        <td><a href="/clients/${p.client_id}">${escapeHtml(p.client_name)}</a></td>
+        <td class="money bold">${fmtMoney(p.amount)}</td>
+        <td><span class="badge b-blue">${TYPE_NAMES[p.payment_type] || p.payment_type}</span></td>
+        <td class="small muted">${p.membership_name ? escapeHtml(p.membership_name) : "—"}</td>
+        <td class="small muted">${escapeHtml(p.comment || "—")}</td>
+        <td class="nowrap" style="text-align:right;">
+          <button class="btn btn-danger-outline btn-sm" onclick="deletePayment(${p.id}, '${escapeHtml(p.client_name)}', ${p.amount})">🗑</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+    document.getElementById("sum-info").textContent = `Jami: ${fmtMoney(data.items.reduce((s, p) => s + p.amount, 0))}`;
+    const paginationWrap = document.getElementById("pagination");
+    paginationWrap.innerHTML = "";
+    paginationWrap.appendChild(createPagination(data.page, data.pages, (pg) => { state.page = pg; loadPayments(); }));
+  } catch (err) {
+    toast(err.message, "error");
+  }
+}
+
+function deletePayment(id, name, amount) {
+  confirmDialog(`${name} ning ${fmtMoney(amount)} to‘lovi o‘chirilsinmi?`, async () => {
+    try {
+      await api(`/api/payments/${id}`, { method: "DELETE" });
+      toast("To‘lov o‘chirildi", "success");
+      loadPayments();
+    } catch (err) { toast(err.message, "error"); }
+  });
+}
+
+document.getElementById("search-input").addEventListener("input", debounce((e) => {
+  state.q = e.target.value.trim();
+  state.page = 1;
+  loadPayments();
+}));
+
+document.getElementById("type-filter").addEventListener("change", (e) => {
+  state.payment_type = e.target.value;
+  state.page = 1;
+  loadPayments();
+});
+
+loadPayments();
+</script>
+{% endblock %}

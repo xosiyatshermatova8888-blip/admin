@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Tashriflar{% endblock %}
+{% block page_title %}Tashriflar{% endblock %}
+{% block content %}
+<div class="card card-pad">
+  <div class="toolbar">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input class="form-control" id="search-input" placeholder="Mijoz bo‘yicha qidirish...">
+    </div>
+    <input class="form-control" type="date" id="day-filter" style="max-width:170px;">
+    <div class="spacer"></div>
+    <span class="muted small" id="today-info"></span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Sana</th><th>Mijoz</th><th>Kirgan</th><th>Chiqgan</th><th>Status</th><th>Izoh</th><th></th></tr>
+      </thead>
+      <tbody id="visits-tbody"></tbody>
+    </table>
+  </div>
+  <div id="pagination"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let state = { page: 1, q: "", day: new Date().toISOString().slice(0, 10) };
+
+async function loadVisits() {
+  const params = new URLSearchParams({ q: state.q, page: state.page, size: 25 });
+  if (state.day) params.set("day", state.day);
+  try {
+    const data = await api(`/api/visits?${params}`);
+    const tbody = document.getElementById("visits-tbody");
+    tbody.innerHTML = "";
+    if (!data.items.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="no-data">Tashriflar topilmadi</td></tr>';
+    }
+    data.items.forEach((v) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="nowrap">${fmtDate(v.visit_date)}</td>
+        <td><a href="/clients/${v.client_id}">${escapeHtml(v.client_name)}</a></td>
+        <td class="nowrap">${escapeHtml(v.entered_at || "—")}</td>
+        <td class="nowrap">${escapeHtml(v.exited_at || "—")}</td>
+        <td>${v.exited_at ? '<span class="badge b-green"><span class="badge-dot"></span>Yakunlangan</span>' : '<span class="badge b-amber"><span class="badge-dot"></span>Ichkarida</span>'}</td>
+        <td class="small muted">${escapeHtml(v.note || "—")}</td>
+        <td class="nowrap" style="text-align:right;">
+          ${!v.exited_at ? `<button class="btn btn-outline btn-sm" onclick="checkout(${v.id})">Chiqish</button>` : ""}
+          <button class="btn btn-danger-outline btn-sm" onclick="removeVisit(${v.id})">🗑</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+    const inside = data.items.filter((v) => !v.exited_at).length;
+    document.getElementById("today-info").textContent = state.day === new Date().toISOString().slice(0, 10) ? `Ichkarida: ${inside}` : "";
+    const paginationWrap = document.getElementById("pagination");
+    paginationWrap.innerHTML = "";
+    paginationWrap.appendChild(createPagination(data.page, data.pages, (pg) => { state.page = pg; loadVisits(); }));
+  } catch (err) {
+    toast(err.message, "error");
+  }
+}
+
+async function checkout(id) {
+  try {
+    await api(`/api/visits/${id}/checkout`, { method: "PUT" });
+    toast("Chiqish qayd etildi", "success");
+    loadVisits();
+  } catch (err) { toast(err.message, "error"); }
+}
+
+function removeVisit(id) {
+  confirmDialog("Bu tashrif yozuvi o‘chirilsinmi?", async () => {
+    try {
+      await api(`/api/visits/${id}`, { method: "DELETE" });
+      toast("O‘chirildi", "success");
+      loadVisits();
+    } catch (err) { toast(err.message, "error"); }
+  });
+}
+
+document.getElementById("search-input").addEventListener("input", debounce((e) => {
+  state.q = e.target.value.trim();
+  state.page = 1;
+  loadVisits();
+}));
+
+document.getElementById("day-filter").addEventListener("change", (e) => {
+  state.day = e.target.value;
+  state.page = 1;
+  loadVisits();
+});
+
+document.getElementById("day-filter").value = state.day;
+loadVisits();
+</script>
+{% endblock %}
