@@ -57,71 +57,6 @@ def dashboard_page(request: Request, db: Session = Depends(get_db)):
     return render_page(request, "dashboard.html", {"active": "dashboard"}, db=db)
 
 
-@router.get("/clients", response_class=HTMLResponse)
-def clients_page(request: Request, db: Session = Depends(get_db)):
-    redirect = require_page(request)
-    if redirect:
-        return redirect
-    admin = get_current_admin(request, db)
-    request.state.admin_name = admin.full_name or admin.username
-    types = db.scalars(select(models.MembershipType)).all()
-    return render_page(request, "clients.html", {"active": "clients", "types": types}, db=db)
-
-
-@router.get("/clients/new", response_class=HTMLResponse)
-def client_new_page(request: Request, db: Session = Depends(get_db)):
-    redirect = require_page(request)
-    if redirect:
-        return redirect
-    admin = get_current_admin(request, db)
-    request.state.admin_name = admin.full_name or admin.username
-    return render_page(request, "client_form.html", {"active": "clients", "mode": "create"}, db=db)
-
-
-@router.get("/clients/{client_id}", response_class=HTMLResponse)
-def client_detail_page(client_id: int, request: Request, db: Session = Depends(get_db)):
-    redirect = require_page(request)
-    if redirect:
-        return redirect
-    admin = get_current_admin(request, db)
-    request.state.admin_name = admin.full_name or admin.username
-    client = db.get(models.Client, client_id)
-    if not client:
-        return RedirectResponse(url="/clients", status_code=303)
-    types = db.scalars(select(models.MembershipType).where(models.MembershipType.is_active)).all()
-    return render_page(
-        request,
-        "client_detail.html",
-        {"active": "clients", "client_id": client_id, "types": types},
-        db=db,
-    )
-
-
-@router.get("/clients/{client_id}/edit", response_class=HTMLResponse)
-def client_edit_page(client_id: int, request: Request, db: Session = Depends(get_db)):
-    redirect = require_page(request)
-    if redirect:
-        return redirect
-    admin = get_current_admin(request, db)
-    request.state.admin_name = admin.full_name or admin.username
-    client = db.get(models.Client, client_id)
-    if not client:
-        return RedirectResponse(url="/clients", status_code=303)
-    return render_page(
-        request, "client_form.html", {"active": "clients", "mode": "edit", "client_id": client_id}, db=db
-    )
-
-
-@router.get("/plans", response_class=HTMLResponse)
-def plans_page(request: Request, db: Session = Depends(get_db)):
-    redirect = require_page(request)
-    if redirect:
-        return redirect
-    admin = get_current_admin(request, db)
-    request.state.admin_name = admin.full_name or admin.username
-    return render_page(request, "plans.html", {"active": "plans"}, db=db)
-
-
 @router.get("/payments", response_class=HTMLResponse)
 def payments_page(request: Request, db: Session = Depends(get_db)):
     redirect = require_page(request)
@@ -150,16 +85,6 @@ def debtors_page(request: Request, db: Session = Depends(get_db)):
     admin = get_current_admin(request, db)
     request.state.admin_name = admin.full_name or admin.username
     return render_page(request, "debtors.html", {"active": "debtors"}, db=db)
-
-
-@router.get("/expiring", response_class=HTMLResponse)
-def expiring_page(request: Request, db: Session = Depends(get_db)):
-    redirect = require_page(request)
-    if redirect:
-        return redirect
-    admin = get_current_admin(request, db)
-    request.state.admin_name = admin.full_name or admin.username
-    return render_page(request, "expiring.html", {"active": "expiring"}, db=db)
 
 
 @router.get("/statistics", response_class=HTMLResponse)

@@ -9,12 +9,8 @@ from sqlalchemy.exc import IntegrityError
 from app.database import SessionLocal, init_db
 from app.routers import (
     auth,
-    clients,
     dashboard,
     debtors,
-    expiring,
-    membership_types,
-    memberships,
     pages,
     payments,
     settings as settings_router,
@@ -41,12 +37,8 @@ app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 for r in (
     auth.router,
     dashboard.router,
-    clients.router,
-    memberships.router,
-    membership_types.router,
     payments.router,
     visits.router,
-    expiring.router,
     debtors.router,
     statistics.router,
     settings_router.router,
